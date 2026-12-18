@@ -32,6 +32,11 @@ footer{text-align:center;color:#988da9;font-size:12px;padding:20px}
 <label>パスワード（6文字以上）</label><input id="password" type="password" autocomplete="current-password" placeholder="パスワード">
 <div class="row"><button id="signup">新しく家族登録</button><button id="login" class="secondary">ログイン</button></div>
 <p id="authMsg" class="hint"></p>
+<hr style="border-color:#594a73;margin:18px 0">
+<h3>🧒 子ども用（ログイン不要）</h3>
+<p class="muted">子ども端末は匿名で開始します。最初だけ親による端末IDの許可が必要です。</p>
+<label>家族ID（親のFirebase UID）</label><input id="familyUidInput" placeholder="親のFirebase UID">
+<button id="childStart" class="secondary">子どもとして使う</button><p id="childMsg" class="hint"></p>
 </div>
 <div id="app" class="hidden">
 <div class="row"><span id="who" class="tag">ログイン中</span><button id="logout" class="secondary">ログアウト</button></div>
@@ -55,6 +60,10 @@ footer{text-align:center;color:#988da9;font-size:12px;padding:20px}
 <div class="card"><h2>⚔️ クエストを作る</h2><label>お手伝い名</label><input id="questName" placeholder="例：食器を運ぶ"><div class="row"><div><label>ポイント</label><input id="questPoints" type="number" min="1" value="10"></div><div><label>対象</label><select id="questTarget"><option value="all">みんな</option></select></div></div><button id="addQuest">クエストを追加</button><div id="questsAdmin"></div></div>
 <div class="card"><h2>🎁 ごほうびを作る</h2><label>ごほうび名</label><input id="rewardName" placeholder="例：好きなおやつ"><label>必要ポイント</label><input id="rewardCost" type="number" min="1" value="30"><button id="addReward">ごほうびを追加</button><div id="rewardsAdmin"></div></div>
 <div class="card"><h2>📬 承認待ち</h2><div id="pendingAdmin"></div></div>
+<div class="card"><h2>📱 子ども端末の登録</h2>
+<p class="muted">子ども端末に表示された端末IDを登録します。</p>
+<label>子ども端末ID</label><input id="deviceUidInput" placeholder="子ども端末のID">
+<button id="addDevice">この端末を許可する</button></div>
 <div class="card"><h2>🛠️ 家族設定</h2><label>新しい親用PIN（4〜8桁）</label><input id="newPin" type="password" inputmode="numeric" maxlength="8"><button id="changePin">PINを変更</button><p class="hint">PINはこの端末のブラウザ内に保存されます。子ども用端末でも親の管理画面を使う場合は、端末ごとに設定してください。</p></div>
 </div>
 </section>
@@ -63,13 +72,13 @@ footer{text-align:center;color:#988da9;font-size:12px;padding:20px}
 </main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,runTransaction,onSnapshot} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyBcPS5M7GRX1-QMQYaP6p_MpAlEHQ7JuA8",authDomain:"otetsudai-quest-75704.firebaseapp.com",projectId:"otetsudai-quest-75704",storageBucket:"otetsudai-quest-75704.firebasestorage.app",messagingSenderId:"1089224008449",appId:"1:1089224008449:web:ed2627ebb952955bf47100"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-let uid=null,state={children:[],quests:[],rewards:[],requests:[],rewardRequests:[],pin:"2468"},unsub=null,currentTab="child",unlocked=false;
+let uid=null,familyUid=null,childMode=false,state={children:[],quests:[],rewards:[],requests:[],rewardRequests:[],pin:"2468"},unsub=null,currentTab="child",unlocked=false;
 const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const stateRef=()=>doc(db,"users",uid,"app","state");
+const stateRef=()=>doc(db,"users",familyUid||uid,"app","state");
 function msg(id,t){$(id).textContent=t}
 async function save(next){await setDoc(stateRef(),next);state=next;render()}
 async function mutate(fn){await runTransaction(db,async tx=>{const snap=await tx.get(stateRef());let s=snap.exists()?snap.data():structuredClone(state);fn(s);tx.set(stateRef(),s)});}
@@ -81,7 +90,11 @@ onAuthStateChanged(auth,async user=>{
  if(unsub){unsub();unsub=null} uid=user?.uid||null;
  $("auth").classList.toggle("hidden",!!user);$("app").classList.toggle("hidden",!user);
  if(!user)return;
- $("who").textContent="ログイン中："+user.email;
+ childMode=user.isAnonymous;
+ familyUid=childMode?(localStorage.getItem("otq_family_uid")||""):user.uid;
+ if(childMode && !familyUid){$("auth").classList.remove("hidden");$("app").classList.add("hidden");return}
+ $("who").textContent=childMode?"子ども端末："+user.uid:"ログイン中："+user.email;
+ if(childMode){$("tabParent").classList.add("hidden");$("parentView").classList.add("hidden");$("childView").classList.remove("hidden");}
  const snap=await getDoc(stateRef());
  if(!snap.exists())await setDoc(stateRef(),{children:[],quests:[],rewards:[],requests:[],rewardRequests:[],pin:"2468"});
  unsub=onSnapshot(stateRef(),s=>{if(s.exists()){state=s.data();render()}},e=>alert("データ読み込みエラー："+e.message));
@@ -101,6 +114,8 @@ function render(){
  $("pendingAdmin").innerHTML=pending.map(x=>`<div class="item"><b>${esc(x.childName)}</b>：${esc(x.label)} <span class="tag">${x.kind==="quest"?"クエスト":"ごほうび"}</span><div class="row"><button onclick="window.approve('${x.kind}','${x.id}')">承認</button><button class="secondary" onclick="window.reject('${x.kind}','${x.id}')">却下</button></div></div>`).join("")||'<p class="muted">承認待ちはありません。</p>';
 }
 $("childSelect").onchange=render;
+$("addDevice").onclick=async()=>{const id=$("deviceUidInput").value.trim();if(!id)return;await mutate(s=>{s.childDeviceUids??=[];if(!s.childDeviceUids.includes(id))s.childDeviceUids.push(id)});$("deviceUidInput").value="";alert("端末を許可したよ。子ども端末を再読み込みしてね。")};
+$("childStart").onclick=async()=>{try{const family=$("familyUidInput").value.trim();if(!family){msg("childMsg","家族IDを入力してね");return}localStorage.setItem("otq_family_uid",family);const cred=await signInAnonymously(auth);msg("childMsg","端末ID："+cred.user.uid+"。このIDを親に伝えて、親の管理画面で許可してもらってね。許可後に再読み込みしてね。")}catch(e){msg("childMsg","開始できません："+e.message)}};
 $("addChild").onclick=async()=>{let name=$("newChild").value.trim();if(!name)return;await mutate(s=>{s.children??=[];s.children.push({id:crypto.randomUUID(),name,points:0})});$("newChild").value=""};
 $("addQuest").onclick=async()=>{let name=$("questName").value.trim(),points=Math.max(1,Number($("questPoints").value)||1);if(!name)return;await mutate(s=>{s.quests??=[];s.quests.push({id:crypto.randomUUID(),name,points,target:$("questTarget").value})});$("questName").value=""};
 $("addReward").onclick=async()=>{let name=$("rewardName").value.trim(),cost=Math.max(1,Number($("rewardCost").value)||1);if(!name)return;await mutate(s=>{s.rewards??=[];s.rewards.push({id:crypto.randomUUID(),name,cost})});$("rewardName").value=""};
@@ -109,7 +124,7 @@ window.requestReward=async id=>{let c=state.children.find(c=>c.id===$("childSele
 window.removeItem=async(key,id)=>{if(!confirm("削除しますか？"))return;await mutate(s=>s[key]=(s[key]||[]).filter(x=>x.id!==id))};
 window.approve=async(kind,id)=>{await mutate(s=>{let arr=kind==="quest"?(s.requests||[]):(s.rewardRequests||[]),x=arr.find(x=>x.id===id);if(!x||x.status!=="承認待ち")return;let c=(s.children||[]).find(c=>c.id===x.childId);if(!c)return;if(kind==="quest")c.points=(c.points||0)+(x.points||0);else{if((c.points||0)<x.cost){x.status="ポイント不足";return}c.points-=x.cost}x.status="承認済み"});};
 window.reject=async(kind,id)=>{await mutate(s=>{let arr=kind==="quest"?(s.requests||[]):(s.rewardRequests||[]),x=arr.find(x=>x.id===id);if(x&&x.status==="承認待ち")x.status="却下"})};
-document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{currentTab=b.dataset.tab;$("childView").classList.toggle("hidden",currentTab!=="child");$("parentView").classList.toggle("hidden",currentTab!=="parent");$("tabChild").classList.toggle("secondary",currentTab!=="child");$("tabParent").classList.toggle("secondary",currentTab!=="parent");if(currentTab==="parent"){unlocked=false;$("pinGate").classList.remove("hidden");$("parentTools").classList.add("hidden")}});
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(childMode)return;currentTab=b.dataset.tab;$("childView").classList.toggle("hidden",currentTab!=="child");$("parentView").classList.toggle("hidden",currentTab!=="parent");$("tabChild").classList.toggle("secondary",currentTab!=="child");$("tabParent").classList.toggle("secondary",currentTab!=="parent");if(currentTab==="parent"){unlocked=false;$("pinGate").classList.remove("hidden");$("parentTools").classList.add("hidden")}});
 $("unlock").onclick=()=>{if($("pinInput").value===(localStorage.getItem("otq_pin")||state.pin||"2468")){unlocked=true;$("pinGate").classList.add("hidden");$("parentTools").classList.remove("hidden");msg("pinMsg","")}else msg("pinMsg","PINが違うよ。もう一度確認してね。")};
 $("changePin").onclick=()=>{let p=$("newPin").value;if(!/^\d{4,8}$/.test(p)){alert("PINは4〜8桁の数字にしてね");return}localStorage.setItem("otq_pin",p);$("newPin").value="";alert("この端末の親用PINを変更したよ。")};
 if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});

@@ -1,9 +1,1 @@
-{
-  "name": "おてつだいクエスト",
-  "short_name": "おてつだい",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#211a35",
-  "theme_color": "#211a35",
-  "lang": "ja"
-}
+{"name":"おてつだいクエスト","short_name":"おてつだい","start_url":"./","scope":"./","display":"standalone","background_color":"#211a35","theme_color":"#211a35"}
