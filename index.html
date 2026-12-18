@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#211a35"><link rel="manifest" href="./manifest.webmanifest">
+<title>おてつだいクエスト</title>
+<style>
+:root{color-scheme:dark;--bg:#211a35;--card:#302747;--line:#594a73;--gold:#ffd166;--pink:#ff8fab;--mint:#9bf6d0}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#211a35,#151226);color:#fff;font-family:system-ui,-apple-system,sans-serif}
+main{max-width:720px;margin:auto;padding:18px 14px 50px}header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:25px;margin:8px 0}h2{font-size:19px;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 25px #0003}
+.hero{background:linear-gradient(135deg,#49376b,#2b2442);text-align:center;padding:22px}
+.big{font-size:32px;font-weight:800;color:var(--gold)}.muted,.hint{color:#c9bfd9;font-size:13px}
+button{border:0;border-radius:12px;padding:11px 14px;background:var(--gold);color:#2b2140;font-weight:750;font-size:14px;cursor:pointer;margin:3px}
+button.secondary{background:#514568;color:#fff;border:1px solid #75668e}button.danger{background:#8e435e;color:#fff}
+button:disabled{opacity:.45}input,select{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#1d172d;color:white;margin:5px 0 11px;font-size:16px}
+label{font-size:13px;color:#d9d1e5}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.item{background:#211b31;border:1px solid #4b3e61;border-radius:13px;padding:12px;margin:9px 0}
+.item p{margin:5px 0}.tag{display:inline-block;border-radius:20px;background:#514568;padding:4px 9px;font-size:12px}
+.tabs{display:flex;gap:6px;overflow:auto;margin:12px 0}.tabs button{white-space:nowrap}
+.hidden{display:none!important}.notice{padding:10px;border-radius:10px;background:#3c3152;color:#e8def5;margin:10px 0}
+footer{text-align:center;color:#988da9;font-size:12px;padding:20px}
+</style>
+</head>
+<body><main>
+<header><h1>⚔️ おてつだいクエスト</h1><span class="tag">FAMILY RPG</span></header>
+<div id="auth" class="card">
+<h2>🏰 家族のログイン</h2>
+<p class="muted">親のメールアドレスで登録・ログインします。親のスマホと子ども用端末で同じアカウントを使うとデータが同期されます。</p>
+<label>メールアドレス</label><input id="email" type="email" autocomplete="username" placeholder="メールアドレス">
+<label>パスワード（6文字以上）</label><input id="password" type="password" autocomplete="current-password" placeholder="パスワード">
+<div class="row"><button id="signup">新しく家族登録</button><button id="login" class="secondary">ログイン</button></div>
+<p id="authMsg" class="hint"></p>
+</div>
+<div id="app" class="hidden">
+<div class="row"><span id="who" class="tag">ログイン中</span><button id="logout" class="secondary">ログアウト</button></div>
+<div class="tabs">
+<button data-tab="child" id="tabChild">🧒 子どもページ</button>
+<button data-tab="parent" id="tabParent" class="secondary">👑 親の管理</button>
+</div>
+<section id="childView">
+<div class="card">
+<label>だれのページ？</label><select id="childSelect"></select>
+<div class="hero card"><div id="childName">冒険者</div><div class="big"><span id="points">0</span> pt</div><div id="level" class="tag">Lv.1 はじまりの冒険者</div></div>
+<h2>📜 今日のクエスト</h2><div id="questList"></div>
+</div>
+<div class="card"><h2>🎁 ごほうび交換</h2><div id="rewardList"></div></div>
+<div class="card"><h2>📨 申請状況</h2><div id="myRequests"></div></div>
+</section>
+<section id="parentView" class="hidden">
+<div id="pinGate" class="card"><h2>🔐 親の管理</h2><p class="muted">親用PINを入力してください。</p><input id="pinInput" inputmode="numeric" type="password" maxlength="8" placeholder="PIN"><button id="unlock">管理画面を開く</button><p id="pinMsg" class="hint"></p><p class="hint">初回は初期PIN「2468」です。管理画面で必ず変更してください。</p></div>
+<div id="parentTools" class="hidden">
+<div class="card"><h2>👨‍👩‍👧‍👦 子どものプロフィール</h2><div id="childrenAdmin"></div><label>子どもの名前</label><input id="newChild" placeholder="例：はる"><button id="addChild">子どもを追加</button></div>
+<div class="card"><h2>⚔️ クエストを作る</h2><label>お手伝い名</label><input id="questName" placeholder="例：食器を運ぶ"><div class="row"><div><label>ポイント</label><input id="questPoints" type="number" min="1" value="10"></div><div><label>対象</label><select id="questTarget"><option value="all">みんな</option></select></div></div><button id="addQuest">クエストを追加</button><div id="questsAdmin"></div></div>
+<div class="card"><h2>🎁 ごほうびを作る</h2><label>ごほうび名</label><input id="rewardName" placeholder="例：好きなおやつ"><label>必要ポイント</label><input id="rewardCost" type="number" min="1" value="30"><button id="addReward">ごほうびを追加</button><div id="rewardsAdmin"></div></div>
+<div class="card"><h2>📬 承認待ち</h2><div id="pendingAdmin"></div></div>
+<div class="card"><h2>🛠️ 家族設定</h2><label>新しい親用PIN（4〜8桁）</label><input id="newPin" type="password" inputmode="numeric" maxlength="8"><button id="changePin">PINを変更</button><p class="hint">PINはこの端末のブラウザ内に保存されます。子ども用端末でも親の管理画面を使う場合は、端末ごとに設定してください。</p></div>
+</div>
+</section>
+</div>
+<footer>おてつだいクエスト · 家族で楽しくレベルアップ！</footer>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,runTransaction,onSnapshot} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyBcPS5M7GRX1-QMQYaP6p_MpAlEHQ7JuA8",authDomain:"otetsudai-quest-75704.firebaseapp.com",projectId:"otetsudai-quest-75704",storageBucket:"otetsudai-quest-75704.firebasestorage.app",messagingSenderId:"1089224008449",appId:"1:1089224008449:web:ed2627ebb952955bf47100"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+let uid=null,state={children:[],quests:[],rewards:[],requests:[],rewardRequests:[],pin:"2468"},unsub=null,currentTab="child",unlocked=false;
+const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const stateRef=()=>doc(db,"users",uid,"app","state");
+function msg(id,t){$(id).textContent=t}
+async function save(next){await setDoc(stateRef(),next);state=next;render()}
+async function mutate(fn){await runTransaction(db,async tx=>{const snap=await tx.get(stateRef());let s=snap.exists()?snap.data():structuredClone(state);fn(s);tx.set(stateRef(),s)});}
+$("signup").onclick=async()=>{try{msg("authMsg","登録中…");await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(e){msg("authMsg",friendly(e))}};
+$("login").onclick=async()=>{try{msg("authMsg","ログイン中…");await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(e){msg("authMsg",friendly(e))}};
+$("logout").onclick=()=>signOut(auth);
+function friendly(e){return ({ "auth/email-already-in-use":"このメールアドレスは登録済みです。ログインしてください。","auth/invalid-credential":"メールアドレスまたはパスワードが違います。","auth/weak-password":"パスワードは6文字以上にしてください。","auth/invalid-email":"メールアドレスを確認してください。"})[e.code]||e.message}
+onAuthStateChanged(auth,async user=>{
+ if(unsub){unsub();unsub=null} uid=user?.uid||null;
+ $("auth").classList.toggle("hidden",!!user);$("app").classList.toggle("hidden",!user);
+ if(!user)return;
+ $("who").textContent="ログイン中："+user.email;
+ const snap=await getDoc(stateRef());
+ if(!snap.exists())await setDoc(stateRef(),{children:[],quests:[],rewards:[],requests:[],rewardRequests:[],pin:"2468"});
+ unsub=onSnapshot(stateRef(),s=>{if(s.exists()){state=s.data();render()}},e=>alert("データ読み込みエラー："+e.message));
+});
+function render(){
+ const children=state.children||[],quests=state.quests||[],rewards=state.rewards||[],requests=state.requests||[],rr=state.rewardRequests||[];
+ const sel=$("childSelect"),old=sel.value;sel.innerHTML=children.length?children.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(""):'<option value="">親が子どもを追加してください</option>';if(children.some(c=>c.id===old))sel.value=old;
+ const child=children.find(c=>c.id===sel.value)||children[0];if(child){sel.value=child.id;$("childName").textContent=child.name+" の冒険";$("points").textContent=child.points||0;const lv=Math.floor((child.points||0)/100)+1;$("level").textContent=`Lv.${lv} ${["はじまりの冒険者","見習い勇者","森の探検家","クエストマスター"][Math.min(lv-1,3)]}`}
+ $("questList").innerHTML=child?quests.filter(q=>q.target==="all"||q.target===child.id).map(q=>`<div class="item"><div class="row"><div><b>${esc(q.name)}</b><p class="muted">クリアで ${q.points} pt</p></div><button onclick="window.requestQuest('${q.id}')">できた！申請</button></div></div>`).join("")||'<p class="muted">クエストはまだありません。</p>':'<p class="muted">親が子どもプロフィールを追加してください。</p>';
+ $("rewardList").innerHTML=child?rewards.map(r=>`<div class="item"><div class="row"><div><b>${esc(r.name)}</b><p class="muted">${r.cost} pt</p></div><button ${((child.points||0)<r.cost)?"disabled":""} onclick="window.requestReward('${r.id}')">交換を申請</button></div></div>`).join("")||'<p class="muted">ごほうびはまだありません。</p>':'';
+ $("myRequests").innerHTML=child?[...requests.filter(x=>x.childId===child.id).map(x=>({ ...x,kind:"クエスト"})),...rr.filter(x=>x.childId===child.id).map(x=>({...x,kind:"ごほうび"}))].slice(-10).reverse().map(x=>`<div class="item">${esc(x.kind)}：${esc(x.label)} <span class="tag">${esc(x.status)}</span></div>`).join("")||'<p class="muted">申請はありません。</p>':'';
+ $("childrenAdmin").innerHTML=children.map(c=>`<div class="item">${esc(c.name)}：${c.points||0} pt</div>`).join("")||'<p class="muted">まだ登録されていません。</p>';
+ $("questTarget").innerHTML='<option value="all">みんな</option>'+children.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+ $("questsAdmin").innerHTML=quests.map(q=>`<div class="item">${esc(q.name)}（${q.points}pt） <button class="danger" onclick="window.removeItem('quests','${q.id}')">削除</button></div>`).join("");
+ $("rewardsAdmin").innerHTML=rewards.map(r=>`<div class="item">${esc(r.name)}（${r.cost}pt） <button class="danger" onclick="window.removeItem('rewards','${r.id}')">削除</button></div>`).join("");
+ const pending=[...requests.filter(x=>x.status==="承認待ち").map(x=>({...x,kind:"quest"})),...rr.filter(x=>x.status==="承認待ち").map(x=>({...x,kind:"reward"}))];
+ $("pendingAdmin").innerHTML=pending.map(x=>`<div class="item"><b>${esc(x.childName)}</b>：${esc(x.label)} <span class="tag">${x.kind==="quest"?"クエスト":"ごほうび"}</span><div class="row"><button onclick="window.approve('${x.kind}','${x.id}')">承認</button><button class="secondary" onclick="window.reject('${x.kind}','${x.id}')">却下</button></div></div>`).join("")||'<p class="muted">承認待ちはありません。</p>';
+}
+$("childSelect").onchange=render;
+$("addChild").onclick=async()=>{let name=$("newChild").value.trim();if(!name)return;await mutate(s=>{s.children??=[];s.children.push({id:crypto.randomUUID(),name,points:0})});$("newChild").value=""};
+$("addQuest").onclick=async()=>{let name=$("questName").value.trim(),points=Math.max(1,Number($("questPoints").value)||1);if(!name)return;await mutate(s=>{s.quests??=[];s.quests.push({id:crypto.randomUUID(),name,points,target:$("questTarget").value})});$("questName").value=""};
+$("addReward").onclick=async()=>{let name=$("rewardName").value.trim(),cost=Math.max(1,Number($("rewardCost").value)||1);if(!name)return;await mutate(s=>{s.rewards??=[];s.rewards.push({id:crypto.randomUUID(),name,cost})});$("rewardName").value=""};
+window.requestQuest=async id=>{let c=state.children.find(c=>c.id===$("childSelect").value),q=state.quests.find(q=>q.id===id);if(!c||!q)return;await mutate(s=>{s.requests??=[];s.requests.push({id:crypto.randomUUID(),childId:c.id,childName:c.name,questId:q.id,label:q.name,points:q.points,status:"承認待ち",createdAt:Date.now()})});alert("親に申請したよ！承認を待とう。")};
+window.requestReward=async id=>{let c=state.children.find(c=>c.id===$("childSelect").value),r=state.rewards.find(r=>r.id===id);if(!c||!r)return;await mutate(s=>{s.rewardRequests??=[];s.rewardRequests.push({id:crypto.randomUUID(),childId:c.id,childName:c.name,rewardId:r.id,label:r.name,cost:r.cost,status:"承認待ち",createdAt:Date.now()})});alert("ごほうび交換を申請したよ！")};
+window.removeItem=async(key,id)=>{if(!confirm("削除しますか？"))return;await mutate(s=>s[key]=(s[key]||[]).filter(x=>x.id!==id))};
+window.approve=async(kind,id)=>{await mutate(s=>{let arr=kind==="quest"?(s.requests||[]):(s.rewardRequests||[]),x=arr.find(x=>x.id===id);if(!x||x.status!=="承認待ち")return;let c=(s.children||[]).find(c=>c.id===x.childId);if(!c)return;if(kind==="quest")c.points=(c.points||0)+(x.points||0);else{if((c.points||0)<x.cost){x.status="ポイント不足";return}c.points-=x.cost}x.status="承認済み"});};
+window.reject=async(kind,id)=>{await mutate(s=>{let arr=kind==="quest"?(s.requests||[]):(s.rewardRequests||[]),x=arr.find(x=>x.id===id);if(x&&x.status==="承認待ち")x.status="却下"})};
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{currentTab=b.dataset.tab;$("childView").classList.toggle("hidden",currentTab!=="child");$("parentView").classList.toggle("hidden",currentTab!=="parent");$("tabChild").classList.toggle("secondary",currentTab!=="child");$("tabParent").classList.toggle("secondary",currentTab!=="parent");if(currentTab==="parent"){unlocked=false;$("pinGate").classList.remove("hidden");$("parentTools").classList.add("hidden")}});
+$("unlock").onclick=()=>{if($("pinInput").value===(localStorage.getItem("otq_pin")||state.pin||"2468")){unlocked=true;$("pinGate").classList.add("hidden");$("parentTools").classList.remove("hidden");msg("pinMsg","")}else msg("pinMsg","PINが違うよ。もう一度確認してね。")};
+$("changePin").onclick=()=>{let p=$("newPin").value;if(!/^\d{4,8}$/.test(p)){alert("PINは4〜8桁の数字にしてね");return}localStorage.setItem("otq_pin",p);$("newPin").value="";alert("この端末の親用PINを変更したよ。")};
+if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script></body></html>
