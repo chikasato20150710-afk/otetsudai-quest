@@ -8,27 +8,60 @@
 <title>おてつだいクエスト</title>
 
 <style>
-:root{color-scheme:dark;--bg:#211a35;--card:#302747;--line:#594a73;--gold:#ffd166}
+:root {
+  color-scheme:dark;
+  --bg:#211a35;
+  --card:#302747;
+  --line:#594a73;
+  --gold:#ffd166;
+}
 *{box-sizing:border-box}
-body{margin:0;background:linear-gradient(160deg,#211a35,#151226);color:#fff;font-family:system-ui,sans-serif}
+body{
+  margin:0;
+  background:linear-gradient(160deg,#211a35,#151226);
+  color:#fff;
+  font-family:system-ui,sans-serif;
+}
 main{max-width:720px;margin:auto;padding:18px 14px 50px}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 h1{font-size:25px;margin:8px 0}
 h2{font-size:19px;margin:0 0 12px}
 h3{font-size:16px;margin:0 0 8px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 25px #0003}
-.hero{background:linear-gradient(135deg,#49376b,#2b2442);text-align:center;padding:22px}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:16px;
+  margin:14px 0;
+  box-shadow:0 8px 25px #0003;
+}
+.hero{
+  background:linear-gradient(135deg,#49376b,#2b2442);
+  text-align:center;
+  padding:22px;
+}
 .big{font-size:32px;font-weight:800;color:var(--gold)}
 .muted,.hint{color:#c9bfd9;font-size:13px}
-button{border:0;border-radius:12px;padding:11px 14px;background:var(--gold);color:#2b2140;font-weight:750;font-size:14px;cursor:pointer;margin:3px}
+button{
+  border:0;border-radius:12px;padding:11px 14px;
+  background:var(--gold);color:#2b2140;
+  font-weight:750;font-size:14px;cursor:pointer;margin:3px;
+}
 button.secondary{background:#514568;color:#fff;border:1px solid #75668e}
 button.danger{background:#8e435e;color:#fff}
 button:disabled{opacity:.45}
-input,select{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#1d172d;color:white;margin:5px 0 11px;font-size:16px}
+input,select{
+  width:100%;padding:12px;border-radius:11px;
+  border:1px solid var(--line);background:#1d172d;
+  color:white;margin:5px 0 11px;font-size:16px;
+}
 label{font-size:13px;color:#d9d1e5}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .row>*{flex:1}
-.item{background:#211b31;border:1px solid #4b3e61;border-radius:13px;padding:12px;margin:9px 0}
+.item{
+  background:#211b31;border:1px solid #4b3e61;
+  border-radius:13px;padding:12px;margin:9px 0;
+}
 .item p{margin:5px 0}
 .tag{display:inline-block;border-radius:20px;background:#514568;padding:4px 9px;font-size:12px}
 .tabs{display:flex;gap:6px;overflow:auto;margin:12px 0}
@@ -81,10 +114,8 @@ footer{text-align:center;color:#988da9;font-size:12px;padding:20px}
 <div id="childGate" class="card">
 <h2>🧒 子どもログイン</h2>
 <p class="muted">みんな共通のPINを入力してね！</p>
-
 <label>4桁のPIN</label>
 <input id="childPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="PIN">
-
 <button id="childUnlock">冒険をはじめる！</button>
 <p id="childPinMsg" class="hint"></p>
 </div>
@@ -97,7 +128,7 @@ footer{text-align:center;color:#988da9;font-size:12px;padding:20px}
 </div>
 
 <div class="card">
-<div class="hero card">
+<div class="hero">
 <div id="childName">冒険者</div>
 <div class="big"><span id="points">0</span> pt</div>
 <div id="level" class="tag">Lv.1 はじまりの冒険者</div>
@@ -125,9 +156,7 @@ footer{text-align:center;color:#988da9;font-size:12px;padding:20px}
 <div id="pinGate" class="card">
 <h2>🔐 親の管理</h2>
 <p class="muted">親用PINを入力してください。</p>
-
 <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="PIN">
-
 <button id="unlock">管理画面を開く</button>
 <p id="pinMsg" class="hint"></p>
 <p class="hint">初期PINは2468です。</p>
@@ -138,36 +167,28 @@ footer{text-align:center;color:#988da9;font-size:12px;padding:20px}
 <div class="card">
 <h2>👨‍👩‍👧‍👦 子どものプロフィール</h2>
 <div id="childrenAdmin"></div>
-
 <label>子どもの名前</label>
 <input id="newChild" placeholder="例：はる">
-
 <button id="addChild">子どもを追加</button>
-<p class="hint">子どものログインPINは共通で1234です。</p>
+<p class="hint">子ども共通PINは1234です。</p>
 </div>
 
 <div class="card">
 <h2>⚔️ クエストを作る</h2>
-
 <label>お手伝い名</label>
 <input id="questName" placeholder="例：食器を運ぶ">
-
 <label>ポイント</label>
 <input id="questPoints" type="number" min="1" value="10">
-
 <button id="addQuest">クエストを追加</button>
 <div id="questsAdmin"></div>
 </div>
 
 <div class="card">
 <h2>🎁 ごほうびを作る</h2>
-
 <label>ごほうび名</label>
 <input id="rewardName" placeholder="例：お菓子を買ってもらう">
-
 <label>必要ポイント</label>
 <input id="rewardPoints" type="number" min="1" value="50">
-
 <button id="addReward">ごほうびを追加</button>
 <div id="rewardsAdmin"></div>
 </div>
@@ -206,9 +227,443 @@ import {
  doc,
  getDoc,
  setDoc,
- onSnapshot,
- runTransaction
+ onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={
- apiKey:"AIzaSyBcPS5M7GRX1-QMQYaP6p_MpAl
+ apiKey:"AIzaSyBcPS5M7GRX1-QMQYaP6p_MpAlEHQ7JuA8",
+ authDomain:"otetsudai-quest-75704.firebaseapp.com",
+ projectId:"otetsudai-quest-75704",
+ storageBucket:"otetsudai-quest-75704.firebasestorage.app",
+ messagingSenderId:"1089224008449",
+ appId:"1:1089224008449:web:ed2627ebb952955bf47100"
+};
+
+const CHILD_SHARED_PIN="1234";
+const PARENT_PIN="2468";
+
+const appFirebase=initializeApp(firebaseConfig);
+const auth=getAuth(appFirebase);
+const db=getFirestore(appFirebase);
+
+let state={
+ children:[],
+ quests:[],
+ rewards:[],
+ requests:[],
+ rewardRequests:[],
+ childDeviceUids:[]
+};
+
+let currentUser=null;
+let activeChildId=null;
+let childUnlocked=false;
+let parentUnlocked=false;
+let unsubscribe=null;
+let saving=false;
+
+const $=id=>document.getElementById(id);
+const uid=()=>crypto.randomUUID();
+
+function stateRef(){
+ return doc(db,"users",currentUser.uid,"app","state");
+}
+
+function normalizeState(data){
+ return {
+  children:Array.isArray(data.children)?data.children:[],
+  quests:Array.isArray(data.quests)?data.quests:[],
+  rewards:Array.isArray(data.rewards)?data.rewards:[],
+  requests:Array.isArray(data.requests)?data.requests:[],
+  rewardRequests:Array.isArray(data.rewardRequests)?data.rewardRequests:[],
+  childDeviceUids:Array.isArray(data.childDeviceUids)?data.childDeviceUids:[]
+ };
+}
+
+async function saveState(){
+ if(saving)return;
+ saving=true;
+ try{
+  await setDoc(stateRef(),state);
+ }catch(e){
+  alert("保存エラー："+e.message);
+ }finally{
+  saving=false;
+ }
+}
+
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function showTab(tab){
+ $("childView").classList.toggle("hidden",tab!=="child");
+ $("parentView").classList.toggle("hidden",tab!=="parent");
+ $("tabChild").classList.toggle("secondary",tab!=="child");
+ $("tabParent").classList.toggle("secondary",tab!=="parent");
+}
+
+document.querySelectorAll("[data-tab]").forEach(button=>{
+ button.addEventListener("click",()=>showTab(button.dataset.tab));
+});
+
+$("signup").onclick=async()=>{
+ $("authMsg").textContent="";
+ try{
+  await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+ }catch(e){
+  $("authMsg").textContent=e.message;
+ }
+};
+
+$("login").onclick=async()=>{
+ $("authMsg").textContent="";
+ try{
+  await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+ }catch(e){
+  $("authMsg").textContent=e.message;
+ }
+};
+
+$("logout").onclick=async()=>{
+ if(unsubscribe){unsubscribe();unsubscribe=null;}
+ await signOut(auth);
+};
+
+onAuthStateChanged(auth,async user=>{
+ if(unsubscribe){unsubscribe();unsubscribe=null;}
+ currentUser=user;
+ $("auth").classList.toggle("hidden",!!user);
+ $("app").classList.toggle("hidden",!user);
+
+ if(!user)return;
+
+ $("who").textContent="ログイン中："+user.email;
+
+ try{
+  const ref=stateRef();
+  const snap=await getDoc(ref);
+
+  if(!snap.exists()){
+   await setDoc(ref,state);
+  }else{
+   state=normalizeState(snap.data());
+  }
+
+  unsubscribe=onSnapshot(ref,snap=>{
+   if(snap.exists()){
+    state=normalizeState(snap.data());
+    render();
+   }
+  },e=>{
+   alert("データ読み込みエラー："+e.message);
+  });
+
+  showTab("child");
+  render();
+
+ }catch(e){
+  alert("初期化エラー："+e.message);
+ }
+});
+
+$("childUnlock").onclick=()=>{
+ if($("childPinInput").value!==CHILD_SHARED_PIN){
+  $("childPinMsg").textContent="PINがちがうよ。もう一度入力してね。";
+  return;
+ }
+
+ if(!state.children.length){
+  $("childPinMsg").textContent="子どもを先に登録してね。";
+  return;
+ }
+
+ childUnlocked=true;
+ activeChildId=state.children[0].id;
+ $("childGate").classList.add("hidden");
+ $("childContent").classList.remove("hidden");
+ renderChild();
+};
+
+$("childSelector").onchange=()=>{
+ activeChildId=$("childSelector").value;
+ renderChild();
+};
+
+$("unlock").onclick=()=>{
+ if($("pinInput").value!==PARENT_PIN){
+  $("pinMsg").textContent="PINがちがいます。";
+  return;
+ }
+
+ parentUnlocked=true;
+ $("pinGate").classList.add("hidden");
+ $("parentTools").classList.remove("hidden");
+ renderParent();
+};
+
+function getChild(){
+ return state.children.find(c=>c.id===activeChildId);
+}
+
+function render(){
+ if(childUnlocked)renderChild();
+ if(parentUnlocked)renderParent();
+}
+
+function renderChild(){
+ const selector=$("childSelector");
+ if(!state.children.length)return;
+
+ selector.innerHTML=state.children.map(c=>
+  `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`
+ ).join("");
+
+ if(!state.children.some(c=>c.id===activeChildId)){
+  activeChildId=state.children[0].id;
+ }
+ selector.value=activeChildId;
+
+ const child=getChild();
+ if(!child)return;
+
+ $("childName").textContent=child.name;
+ $("points").textContent=child.points||0;
+
+ const level=Math.floor((child.points||0)/100)+1;
+ $("level").textContent=`Lv.${level} ${level===1?"はじまりの冒険者":"成長した冒険者"}`;
+
+ $("questList").innerHTML=state.quests.length?state.quests.map(q=>{
+  const pending=state.requests.some(r=>
+   r.questId===q.id&&r.childId===child.id&&r.status==="承認待ち"
+  );
+  return `<div class="item">
+   <h3>${escapeHTML(q.name)}</h3>
+   <p>⭐ ${q.points} pt</p>
+   <button ${pending?"disabled":""} onclick="requestQuest('${q.id}')">
+   ${pending?"申請中":"できた！申請する"}
+   </button>
+  </div>`;
+ }).join(""):"<p class='muted'>クエストはまだないよ。</p>";
+
+ $("rewardList").innerHTML=state.rewards.length?state.rewards.map(r=>{
+  const pending=state.rewardRequests.some(x=>
+   x.rewardId===r.id&&x.childId===child.id&&x.status==="承認待ち"
+  );
+  return `<div class="item">
+   <h3>${escapeHTML(r.name)}</h3>
+   <p>🎁 ${r.cost} pt</p>
+   <button ${pending||(child.points||0)<r.cost?"disabled":""}
+   onclick="requestReward('${r.id}')">
+   ${pending?"申請中":"交換を申請"}
+   </button>
+  </div>`;
+ }).join(""):"<p class='muted'>ごほうびはまだないよ。</p>";
+
+ const mine=state.requests.filter(r=>r.childId===child.id);
+ const rewardMine=state.rewardRequests.filter(r=>r.childId===child.id);
+
+ const all=[...mine.map(r=>({...r,type:"quest"})),...rewardMine.map(r=>({...r,type:"reward"}))];
+
+ $("myRequests").innerHTML=all.length?all.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(r=>
+  `<div class="item">
+   ${escapeHTML(r.label||r.rewardName||"申請")}
+   <span class="tag">${escapeHTML(r.status)}</span>
+  </div>`
+ ).join(""):"<p class='muted'>申請はまだないよ。</p>";
+}
+
+window.requestQuest=async id=>{
+ const child=getChild();
+ const quest=state.quests.find(q=>q.id===id);
+ if(!child||!quest)return;
+
+ if(state.requests.some(r=>r.questId===id&&r.childId===child.id&&r.status==="承認待ち"))return;
+
+ state.requests.push({
+  id:uid(),
+  childId:child.id,
+  childName:child.name,
+  questId:quest.id,
+  label:quest.name,
+  points:quest.points,
+  status:"承認待ち",
+  createdAt:Date.now()
+ });
+
+ await saveState();
+ render();
+};
+
+window.requestReward=async id=>{
+ const child=getChild();
+ const reward=state.rewards.find(r=>r.id===id);
+ if(!child||!reward||(child.points||0)<reward.cost)return;
+
+ if(state.rewardRequests.some(r=>r.rewardId===id&&r.childId===child.id&&r.status==="承認待ち"))return;
+
+ state.rewardRequests.push({
+  id:uid(),
+  childId:child.id,
+  childName:child.name,
+  rewardId:reward.id,
+  rewardName:reward.name,
+  label:reward.name,
+  cost:reward.cost,
+  status:"承認待ち",
+  createdAt:Date.now()
+ });
+
+ await saveState();
+ render();
+};
+
+function renderParent(){
+ $("childrenAdmin").innerHTML=state.children.map(c=>
+  `<div class="item">
+   <b>${escapeHTML(c.name)}</b>　⭐ ${c.points||0} pt
+   <button class="danger" onclick="deleteChild('${c.id}')">削除</button>
+  </div>`
+ ).join("");
+
+ $("questsAdmin").innerHTML=state.quests.map(q=>
+  `<div class="item">
+   ${escapeHTML(q.name)}　${q.points} pt
+   <button class="danger" onclick="deleteQuest('${q.id}')">削除</button>
+  </div>`
+ ).join("");
+
+ $("rewardsAdmin").innerHTML=state.rewards.map(r=>
+  `<div class="item">
+   ${escapeHTML(r.name)}　${r.cost} pt
+   <button class="danger" onclick="deleteReward('${r.id}')">削除</button>
+  </div>`
+ ).join("");
+
+ $("requestsAdmin").innerHTML=state.requests.length?state.requests.map(r=>
+  `<div class="item">
+   <b>${escapeHTML(r.childName)}</b>：${escapeHTML(r.label)}
+   <p>${r.points} pt　<span class="tag">${escapeHTML(r.status)}</span></p>
+   ${r.status==="承認待ち"?`
+   <button onclick="approveQuest('${r.id}')">承認</button>
+   <button class="secondary" onclick="rejectQuest('${r.id}')">却下</button>`:""}
+  </div>`
+ ).join(""):"<p class='muted'>申請はありません。</p>";
+
+ $("rewardRequestsAdmin").innerHTML=state.rewardRequests.length?state.rewardRequests.map(r=>
+  `<div class="item">
+   <b>${escapeHTML(r.childName)}</b>：${escapeHTML(r.rewardName||r.label)}
+   <p>${r.cost} pt　<span class="tag">${escapeHTML(r.status)}</span></p>
+   ${r.status==="承認待ち"?`
+   <button onclick="approveReward('${r.id}')">交換を承認</button>
+   <button class="secondary" onclick="rejectReward('${r.id}')">却下</button>`:""}
+  </div>`
+ ).join(""):"<p class='muted'>申請はありません。</p>";
+}
+
+$("addChild").onclick=async()=>{
+ const name=$("newChild").value.trim();
+ if(!name)return alert("名前を入力してね。");
+
+ state.children.push({id:uid(),name,points:0});
+ $("newChild").value="";
+ await saveState();
+ render();
+};
+
+$("addQuest").onclick=async()=>{
+ const name=$("questName").value.trim();
+ const points=Number($("questPoints").value);
+ if(!name||points<1)return alert("クエスト名とポイントを入力してね。");
+
+ state.quests.push({id:uid(),name,points,target:"all"});
+ $("questName").value="";
+ await saveState();
+ render();
+};
+
+$("addReward").onclick=async()=>{
+ const name=$("rewardName").value.trim();
+ const cost=Number($("rewardPoints").value);
+ if(!name||cost<1)return alert("ごほうび名とポイントを入力してね。");
+
+ state.rewards.push({id:uid(),name,cost});
+ $("rewardName").value="";
+ await saveState();
+ render();
+};
+
+window.deleteChild=async id=>{
+ if(!confirm("この子どもを削除する？"))return;
+ state.children=state.children.filter(c=>c.id!==id);
+ await saveState();
+ render();
+};
+
+window.deleteQuest=async id=>{
+ if(!confirm("このクエストを削除する？"))return;
+ state.quests=state.quests.filter(q=>q.id!==id);
+ await saveState();
+ render();
+};
+
+window.deleteReward=async id=>{
+ if(!confirm("このごほうびを削除する？"))return;
+ state.rewards=state.rewards.filter(r=>r.id!==id);
+ await saveState();
+ render();
+};
+
+window.approveQuest=async id=>{
+ const r=state.requests.find(x=>x.id===id);
+ if(!r||r.status!=="承認待ち")return;
+
+ const child=state.children.find(c=>c.id===r.childId);
+ if(!child)return alert("子どもが見つかりません。");
+
+ child.points=(child.points||0)+Number(r.points||0);
+ r.status="承認済み";
+
+ await saveState();
+ render();
+};
+
+window.rejectQuest=async id=>{
+ const r=state.requests.find(x=>x.id===id);
+ if(!r)return;
+ r.status="却下";
+ await saveState();
+ render();
+};
+
+window.approveReward=async id=>{
+ const r=state.rewardRequests.find(x=>x.id===id);
+ if(!r||r.status!=="承認待ち")return;
+
+ const child=state.children.find(c=>c.id===r.childId);
+ if(!child)return alert("子どもが見つかりません。");
+
+ if((child.points||0)<Number(r.cost||0)){
+  return alert("ポイントが足りません。");
+ }
+
+ child.points-=Number(r.cost||0);
+ r.status="交換済み";
+
+ await saveState();
+ render();
+};
+
+window.rejectReward=async id=>{
+ const r=state.rewardRequests.find(x=>x.id===id);
+ if(!r)return;
+ r.status="却下";
+ await saveState();
+ render();
+};
+
+</script>
+</body>
+</html>
