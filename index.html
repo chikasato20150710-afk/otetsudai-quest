@@ -97,7 +97,17 @@ onAuthStateChanged(auth,async user=>{
  if(childMode){$("tabParent").classList.add("hidden");$("parentView").classList.add("hidden");$("childView").classList.remove("hidden");}
  const snap=await getDoc(stateRef());
  if(!snap.exists())await setDoc(stateRef(),{children:[],quests:[],rewards:[],requests:[],rewardRequests:[],pin:"2468"});
- unsub=onSnapshot(stateRef(),s=>{if(s.exists()){state=s.data();render()}},e=>alert("データ読み込みエラー："+e.message));
+ unsub=onSnapshot(stateRef(),s=>{
+ if(s.exists()){
+   state=s.data();
+   render();
+   msg("childMsg","家族データを読み込みました");
+ }else{
+   msg("childMsg","家族データが見つかりません");
+ }
+},e=>{
+ msg("childMsg","データ読み込みエラー："+e.message);
+});
 });
 function render(){
  const children=state.children||[],quests=state.quests||[],rewards=state.rewards||[],requests=state.requests||[],rr=state.rewardRequests||[];
