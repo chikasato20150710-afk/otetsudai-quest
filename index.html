@@ -201,4 +201,483 @@ let state={
  quests:[],
  rewards:[],
  requests:[],
- reward
+ rewardRequests:[],
+ parentPin:"2468"
+};
+
+let activeChildId=null;
+let childUnlocked=false;
+let parentUnlocked=false;
+let unsubscribe=null;
+
+const $=id=>document.getElementById(id);
+const stateRef=()=>doc(db,"users",uid,"app","state");
+const makeId=()=>crypto.randomUUID();
+
+function normalizeState(data){
+ const s=data||{};
+ return {
+  ...s,
+  children:Array.isArray(s.children)?s.children:[],
+  quests:Array.isArray(s.quests)?s.quests:[],
+  rewards:Array.isArray(s.rewards)?s.rewards:[],
+  requests:Array.isArray(s.requests)?s.requests:[],
+  rewardRequests:Array.isArray(s.rewardRequests)?s.rewardRequests:[]
+ };
+}
+
+async function mutate(fn){
+ await runTransaction(db,async tx=>{
+  const ref=stateRef();
+  const snap=await tx.get(ref);
+  const current=normalizeState(snap.exists()?snap.data():{});
+  fn(current);
+  tx.set(ref,current);
+ });
+}
+
+function levelFor(points){
+ const level=Math.floor((Number(points)||0)/100)+1;
+ return `Lv.${level} ${level===1?"はじまりの冒険者":"たよれる冒険者"}`;
+}
+
+function showTab(tab){
+ $("childView").classList.toggle("hidden",tab!=="child");
+ $("parentView").classList.toggle("hidden",tab!=="parent");
+ $("tabChild").classList.toggle("secondary",tab!=="child");
+ $("tabParent").classList.toggle("secondary",tab!=="parent");
+}
+
+function render(){
+
+ $("childrenAdmin").innerHTML=state.children.map(c=>`
+  <div class="item">
+   <strong>${escapeHtml(c.name)}</strong>
+   <span class="tag">${Number(c.points)||0} pt</span>
+   <button class="danger" onclick="removeChild('${c.id}')">削除</button>
+  </div>
+ `).join("")||'<p class="muted">子どもが登録されていません。</p>';
+
+ $("questsAdmin").innerHTML=state.quests.map(q=>`
+  <div class="item">
+   ${escapeHtml(q.name)}：${Number(q.points)||0} pt
+   <button class="danger" onclick="removeQuest('${q.id}')">削除</button>
+  </div>
+ `).join("");
+
+ $("rewardsAdmin").innerHTML=state.rewards.map(r=>`
+  <div class="item">
+   ${escapeHtml(r.name)}：${Number(r.points)||0} pt
+   <button class="danger" onclick="removeReward('${r.id}')">削除</button>
+  </div>
+ `).join("");
+
+ $("requestsAdmin").innerHTML=state.requests.map(r=>{
+  const c=state.children.find(x=>x.id===r.childId);
+  const q=state.quests.find(x=>x.id===r.questId);
+  return `<div class="item">
+   <strong>${escapeHtml(c?.name||"不明")}</strong>：
+   ${escapeHtml(q?.name||r.label||"クエスト")}
+   <span class="tag">${escapeHtml(r.status||"承認待ち")}</span>
+   ${r.status==="承認待ち"?`
+   <button onclick="approve('quest','${r.id}')">承認</button>
+   <button class="danger" onclick="reject('quest','${r.id}')">却下</button>`:""}
+  </div>`;
+ }).join("")||'<p class="muted">申請はありません。</p>';
+
+ $("rewardRequestsAdmin").innerHTML=state.rewardRequests.map(r=>{
+  const c=state.children.find(x=>x.id===r.childId);
+  const reward=state.rewards.find(x=>x.id===r.rewardId);
+  return `<div class="item">
+   <strong>${escapeHtml(c?.name||"不明")}</strong>：
+   ${escapeHtml(reward?.name||r.label||"ごほうび")}
+   <span class="tag">${escapeHtml(r.status||"承認待ち")}</span>
+   ${r.status==="承認待ち"?`
+   <button onclick="approve('reward','${r.id}')">承認</button>
+   <button class="danger" onclick="reject('reward','${r.id}')">却下</button>`:""}
+  </div>`;
+ }).join("")||'<p class="muted">交換申請はありません。</p>';
+
+ renderChild();
+}
+
+function renderChild(){
+
+ const selector=$("childSelector");
+
+ const previousId=activeChildId;
+
+ selector.innerHTML=state.children.map(c=>
+  `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`
+ ).join("");
+
+ if(!childUnlocked){
+  $("childGate").classList.remove("hidden");
+  $("childContent").classList.add("hidden");
+  return;
+ }
+
+ $("childGate").classList.add("hidden");
+ $("childContent").classList.remove("hidden");
+
+ if(state.children.length===0){
+  activeChildId=null;
+  $("childName").textContent="子どもを登録してね";
+  $("points").textContent="0";
+  $("level").textContent="";
+  $("questList").innerHTML='<p class="muted">親の管理画面で子どもを登録してください。</p>';
+  $("rewardList").innerHTML="";
+  $("myRequests").innerHTML="";
+  return;
+ }
+
+ if(!state.children.some(c=>c.id===activeChildId)){
+  activeChildId=state.children[0].id;
+ }
+
+ selector.value=activeChildId;
+
+ const c=state.children.find(x=>x.id===activeChildId);
+ if(!c)return;
+
+ $("childName").textContent=c.name;
+ $("points").textContent=Number(c.points)||0;
+ $("level").textContent=levelFor(c.points);
+
+ $("questList").innerHTML=state.quests.map(q=>`
+  <div class="item">
+   <strong>${escapeHtml(q.name)}</strong>
+   <p class="muted">${Number(q.points)||0} pt</p>
+   <button onclick="requestQuest('${q.id}')">できた！申請する</button>
+  </div>
+ `).join("")||'<p class="muted">クエストはまだありません。</p>';
+
+ $("rewardList").innerHTML=state.rewards.map(r=>`
+  <div class="item">
+   <strong>${escapeHtml(r.name)}</strong>
+   <p class="muted">${Number(r.points)||0} pt 必要</p>
+   <button onclick="requestReward('${r.id}')">交換を申請する</button>
+  </div>
+ `).join("")||'<p class="muted">ごほうびはまだありません。</p>';
+
+ const mine=state.requests.filter(r=>r.childId===activeChildId);
+ const myRewards=state.rewardRequests.filter(r=>r.childId===activeChildId);
+
+ const all=[
+  ...mine.map(r=>({...r,type:"quest"})),
+  ...myRewards.map(r=>({...r,type:"reward"}))
+ ];
+
+ $("myRequests").innerHTML=all.map(r=>`
+  <div class="item">
+   ${escapeHtml(r.label||"申請")}
+   <span class="tag">${escapeHtml(r.status||"承認待ち")}</span>
+  </div>
+ `).join("")||'<p class="muted">申請はありません。</p>';
+}
+
+function escapeHtml(value){
+ return String(value??"").replace(/[&<>"']/g,ch=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[ch]));
+}
+
+$("signup").onclick=async()=>{
+ try{
+  await createUserWithEmailAndPassword(
+   auth,$("email").value,$("password").value
+  );
+  $("authMsg").textContent="家族登録できました！";
+ }catch(e){
+  $("authMsg").textContent=e.message;
+ }
+};
+
+$("login").onclick=async()=>{
+ try{
+  await signInWithEmailAndPassword(
+   auth,$("email").value,$("password").value
+  );
+ }catch(e){
+  $("authMsg").textContent=e.message;
+ }
+};
+
+$("logout").onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth,async user=>{
+ if(unsubscribe){
+  unsubscribe();
+  unsubscribe=null;
+ }
+
+ if(!user){
+  uid=null;
+  $("auth").classList.remove("hidden");
+  $("app").classList.add("hidden");
+  return;
+ }
+
+ uid=user.uid;
+ $("auth").classList.add("hidden");
+ $("app").classList.remove("hidden");
+ $("who").textContent=user.email||"家族アカウント";
+
+ activeChildId=null;
+ childUnlocked=false;
+ parentUnlocked=false;
+
+ $("childGate").classList.remove("hidden");
+ $("childContent").classList.add("hidden");
+ $("pinGate").classList.remove("hidden");
+ $("parentTools").classList.add("hidden");
+
+ showTab("child");
+
+ const ref=stateRef();
+ const snap=await getDoc(ref);
+
+ if(!snap.exists()){
+  await setDoc(ref,{
+   children:[],
+   quests:[],
+   rewards:[],
+   requests:[],
+   rewardRequests:[],
+   parentPin:"2468"
+  });
+ }
+
+ unsubscribe=onSnapshot(ref,s=>{
+  if(s.exists()){
+   state=normalizeState(s.data());
+   render();
+  }
+ },e=>alert("データ読み込みエラー："+e.message));
+});
+
+$("tabChild").onclick=()=>showTab("child");
+$("tabParent").onclick=()=>showTab("parent");
+
+$("childUnlock").onclick=()=>{
+ const entered=$("childPinInput").value;
+
+ if(entered!==CHILD_SHARED_PIN){
+  $("childPinMsg").textContent="PINが違うよ。もう一度入力してね。";
+  return;
+ }
+
+ if(state.children.length===0){
+  $("childPinMsg").textContent="まだ子どもが登録されていないよ。";
+  return;
+ }
+
+ childUnlocked=true;
+ activeChildId=state.children[0].id;
+ $("childPinInput").value="";
+ $("childPinMsg").textContent="";
+ renderChild();
+};
+
+$("childSelector").onchange=()=>{
+ activeChildId=$("childSelector").value;
+ renderChild();
+};
+
+$("unlock").onclick=()=>{
+ if($("pinInput").value===(state.parentPin||"2468")){
+  parentUnlocked=true;
+  $("pinGate").classList.add("hidden");
+  $("parentTools").classList.remove("hidden");
+  $("pinMsg").textContent="";
+  $("pinInput").value="";
+ }else{
+  $("pinMsg").textContent="PINが違います。";
+ }
+};
+
+$("addChild").onclick=async()=>{
+ const name=$("newChild").value.trim();
+
+ if(!name)return alert("名前を入力してください。");
+
+ await mutate(s=>{
+  s.children.push({
+   id:makeId(),
+   name,
+   points:0,
+   pin:"1234"
+  });
+ });
+
+ $("newChild").value="";
+};
+
+$("addQuest").onclick=async()=>{
+ const name=$("questName").value.trim();
+ const points=Number($("questPoints").value);
+
+ if(!name||points<=0)return alert("名前とポイントを入力してください。");
+
+ await mutate(s=>{
+  s.quests.push({id:makeId(),name,points});
+ });
+
+ $("questName").value="";
+};
+
+$("addReward").onclick=async()=>{
+ const name=$("rewardName").value.trim();
+ const points=Number($("rewardPoints").value);
+
+ if(!name||points<=0)return alert("名前とポイントを入力してください。");
+
+ await mutate(s=>{
+  s.rewards.push({id:makeId(),name,points});
+ });
+
+ $("rewardName").value="";
+};
+
+window.removeChild=async id=>{
+ if(!confirm("この子どもを削除しますか？"))return;
+
+ await mutate(s=>{
+  s.children=s.children.filter(c=>c.id!==id);
+ });
+
+ if(activeChildId===id)activeChildId=null;
+};
+
+window.removeQuest=async id=>{
+ if(!confirm("このクエストを削除しますか？"))return;
+
+ await mutate(s=>{
+  s.quests=s.quests.filter(q=>q.id!==id);
+ });
+};
+
+window.removeReward=async id=>{
+ if(!confirm("このごほうびを削除しますか？"))return;
+
+ await mutate(s=>{
+  s.rewards=s.rewards.filter(r=>r.id!==id);
+ });
+};
+
+window.requestQuest=async id=>{
+ if(!activeChildId)return;
+
+ const q=state.quests.find(x=>x.id===id);
+ if(!q)return;
+
+ const already=state.requests.some(
+  r=>r.childId===activeChildId&&
+  r.questId===id&&
+  r.status==="承認待ち"
+ );
+
+ if(already)return alert("このクエストは申請中だよ！");
+
+ await mutate(s=>{
+  s.requests.push({
+   id:makeId(),
+   childId:activeChildId,
+   questId:id,
+   label:q.name,
+   points:Number(q.points)||0,
+   status:"承認待ち",
+   createdAt:Date.now()
+  });
+ });
+
+ alert("申請したよ！親に確認してもらおう。");
+};
+
+window.requestReward=async id=>{
+ if(!activeChildId)return;
+
+ const reward=state.rewards.find(x=>x.id===id);
+ const child=state.children.find(x=>x.id===activeChildId);
+
+ if(!reward||!child)return;
+
+ if((Number(child.points)||0)<(Number(reward.points)||0)){
+  return alert("ポイントが足りないよ！");
+ }
+
+ const already=state.rewardRequests.some(
+  r=>r.childId===activeChildId&&
+  r.rewardId===id&&
+  r.status==="承認待ち"
+ );
+
+ if(already)return alert("このごほうびは申請中だよ！");
+
+ await mutate(s=>{
+  s.rewardRequests.push({
+   id:makeId(),
+   childId:activeChildId,
+   rewardId:id,
+   label:reward.name,
+   points:Number(reward.points)||0,
+   status:"承認待ち",
+   createdAt:Date.now()
+  });
+ });
+
+ alert("交換を申請したよ！");
+};
+
+window.approve=async(kind,id=>{
+ await mutate(s=>{
+  if(kind==="quest"){
+   const r=s.requests.find(x=>x.id===id);
+   if(!r||r.status!=="承認待ち")return;
+
+   const c=s.children.find(x=>x.id===r.childId);
+   if(!c)return;
+
+   const q=s.quests.find(x=>x.id===r.questId);
+   c.points=(Number(c.points)||0)+(Number(q?.points??r.points)||0);
+   r.status="承認済み";
+
+  }else{
+   const r=s.rewardRequests.find(x=>x.id===id);
+   if(!r||r.status!=="承認待ち")return;
+
+   const c=s.children.find(x=>x.id===r.childId);
+   if(!c)return;
+
+   const reward=s.rewards.find(x=>x.id===r.rewardId);
+   const cost=Number(reward?.points??r.points)||0;
+
+   if((Number(c.points)||0)<cost){
+    r.status="ポイント不足";
+    return;
+   }
+
+   c.points-=cost;
+   r.status="承認済み";
+  }
+ });
+};
+
+window.reject=async(kind,id)=>{
+ await mutate(s=>{
+  const list=kind==="quest"?s.requests:s.rewardRequests;
+  const r=list.find(x=>x.id===id);
+
+  if(r&&r.status==="承認待ち"){
+   r.status="却下";
+  }
+ });
+};
+
+</script>
+</body>
+</html>
