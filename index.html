@@ -72,14 +72,17 @@ footer{text-align:center;color:#988da9;font-size:12px;padding:20px}
 <div id="childGate" class="card">
 <h2>🧒 ぼく・わたしのログイン</h2>
 <p class="muted">自分の名前を選んで、専用PINを入力してね。</p>
-<label>自分の名前</label>
-<select id="childLoginSelect"></select>
-<label>4桁のPIN</label>
-<input id="childPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="PIN">
-<button id="childUnlock">冒険をはじめる！</button>
-<p id="childPinMsg" class="hint"></p>
-</div>
+<div id="childNameButtons" class="row"></div>
 
+<div id="childPinArea" class="hidden">
+  <p id="selectedChildName"></p>
+  <label>4桁のPIN</label>
+  <input id="childPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="PIN">
+  <button id="childUnlock">冒険をはじめる！</button>
+  <button id="backToChildSelect" class="secondary">名前を選び直す</button>
+  <p id="childPinMsg" class="hint"></p>
+</div>
+</div>
 <div id="childContent" class="hidden">
 <div class="card">
 <div class="hero card">
@@ -189,6 +192,7 @@ const db=getFirestore(appFirebase);
 let uid=null;
 let state={children:[],quests:[],rewards:[],requests:[],rewardRequests:[],parentPin:"2468"};
 let activeChildId=null;
+let selectedChildId=null;
 let parentUnlocked=false;
 let unsubscribe=null;
 
@@ -231,15 +235,24 @@ function showTab(tab){
 }
 
 function render(){
- const select=$("childLoginSelect");
- const previous=select.value;
- select.innerHTML="";
- state.children.forEach(c=>{
-  const o=document.createElement("option");
-  o.value=c.id;o.textContent=c.name;
-  select.appendChild(o);
- });
- if(state.children.some(c=>c.id===previous))select.value=previous;
+ const buttons=$("childNameButtons");
+buttons.innerHTML="";
+
+state.children.forEach(c=>{
+  const btn=document.createElement("button");
+  btn.textContent="🧒 "+c.name;
+  btn.className="secondary";
+  btn.style.width="100%";
+  btn.onclick=()=>{
+    selectedChildId=c.id;
+    $("selectedChildName").textContent=c.name+" のPINを入力してね";
+    $("childNameButtons").classList.add("hidden");
+    $("childPinArea").classList.remove("hidden");
+    $("childPinMsg").textContent="";
+    $("childPinInput").value="";
+  };
+  buttons.appendChild(btn);
+});
 
  $("childrenAdmin").innerHTML=state.children.map(c=>`
   <div class="item">
@@ -381,9 +394,9 @@ onAuthStateChanged(auth,async user=>{
 $("tabChild").onclick=()=>showTab("child");
 $("tabParent").onclick=()=>showTab("parent");
 
-$("childUnlock").onclick=()=>{
- const c=state.children.find(x=>x.id===$("childLoginSelect").value);
- if(!c){$("childPinMsg").textContent="子どもを選んでね。";return;}
+ $("childUnlock").onclick=()=>{
+ const c=state.children.find(x=>x.id===selectedChildId);
+ if(!c){$("childPinMsg").textContent="名前を選んでね。";return;}
  const entered=$("childPinInput").value;
  if(entered!==(c.pin||"1234")){
   $("childPinMsg").textContent="PINが違うよ。もう一度入力してね。";
@@ -395,9 +408,20 @@ $("childUnlock").onclick=()=>{
  renderChild();
 };
 
+$("backToChildSelect").onclick=()=>{
+ selectedChildId=null;
+ $("childPinArea").classList.add("hidden");
+ $("childNameButtons").classList.remove("hidden");
+ $("childPinInput").value="";
+ $("childPinMsg").textContent="";
+};
+
 $("childSwitch").onclick=()=>{
  activeChildId=null;
+ selectedChildId=null;
  $("childPinInput").value="";
+ $("childPinArea").classList.add("hidden");
+ $("childNameButtons").classList.remove("hidden");
  $("childGate").classList.remove("hidden");
  $("childContent").classList.add("hidden");
 };
